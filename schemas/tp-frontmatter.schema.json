@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tepeka.dev/schemas/tp-frontmatter.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "title", "domain", "subdomain", "level", "estimated_time", "datasets", "tags", "authors", "license", "version", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$" },
+    "kind": { "enum": ["project", "exercise-set"] },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "domain": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "subdomain": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "level": { "enum": ["easy", "medium", "hard"] },
+    "estimated_time": { "type": "string", "pattern": "^[1-9][0-9]*(?:\\.[0-9]+)?[mhd]$" },
+    "prerequisites": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "uniqueItems": true, "default": [] },
+    "suggested_tools": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "default": [] },
+    "deliverable": {
+      "type": "object", "additionalProperties": false,
+      "required": ["file", "format", "structure"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^/\\\\]+$" },
+        "format": { "enum": ["json", "csv", "tsv", "text"] },
+        "structure": {
+          "type": "object",
+          "oneOf": [
+            { "additionalProperties": false, "required": ["schema"], "properties": { "schema": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.json$" } } },
+            { "additionalProperties": false, "required": ["columns"], "properties": { "columns": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["name", "type"], "properties": { "name": { "type": "string", "minLength": 1 }, "type": { "enum": ["string", "integer", "number", "boolean", "date", "datetime"] } } } } } },
+            { "additionalProperties": false, "required": ["line_format"], "properties": { "line_format": { "type": "string", "minLength": 1 } } }
+          ]
+        },
+        "max_size_mb": { "type": "integer", "minimum": 1, "maximum": 10, "default": 1 }
+      },
+      "allOf": [
+        { "if": { "properties": { "format": { "const": "json" } }, "required": ["format"] }, "then": { "properties": { "structure": { "required": ["schema"] } } } },
+        { "if": { "properties": { "format": { "enum": ["csv", "tsv"] } }, "required": ["format"] }, "then": { "properties": { "structure": { "required": ["columns"] } } } },
+        { "if": { "properties": { "format": { "const": "text" } }, "required": ["format"] }, "then": { "properties": { "structure": { "required": ["line_format"] } } } }
+      ]
+    },
+    "check": { "enum": ["browser", "script"] },
+    "datasets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "license", "source", "author"], "properties": { "path": { "type": "string", "pattern": "^data/[^/].*$" }, "license": { "enum": ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "public-domain", "synthetic"] }, "source": { "type": "string", "minLength": 1 }, "author": { "type": "string", "minLength": 1 } } }, "uniqueItems": true },
+    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "uniqueItems": true },
+    "authors": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" }, "uniqueItems": true },
+    "license": { "const": "CC-BY-SA-4.0" },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "status": { "enum": ["draft", "community", "verified", "archived"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "project" } }, "required": ["kind"] },
+      "then": { "required": ["deliverable", "check"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "exercise-set" } }, "required": ["kind"] },
+      "then": { "not": { "required": ["deliverable"] } }
+    }
+  ]
+}
